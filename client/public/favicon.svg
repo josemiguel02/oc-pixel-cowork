@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">OpenCode Pixel Cowork icon</title>
+  <desc id="desc">Pixel-style agent icon over a dark monitor background.</desc>
+
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1220" />
+      <stop offset="100%" stop-color="#111a2f" />
+    </linearGradient>
+    <linearGradient id="glow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22d3ee" />
+      <stop offset="100%" stop-color="#818cf8" />
+    </linearGradient>
+  </defs>
+
+  <rect x="8" y="8" width="240" height="240" rx="38" fill="url(#bg)" />
+  <rect x="20" y="20" width="216" height="216" rx="28" fill="none" stroke="#1e293b" stroke-width="4" />
+
+  <g opacity="0.18" stroke="#334155" stroke-width="2">
+    <path d="M56 32V224" />
+    <path d="M96 32V224" />
+    <path d="M136 32V224" />
+    <path d="M176 32V224" />
+    <path d="M32 72H224" />
+    <path d="M32 112H224" />
+    <path d="M32 152H224" />
+    <path d="M32 192H224" />
+  </g>
+
+  <g shape-rendering="crispEdges">
+    <path
+      fill="#f8fafc"
+      d="M64 40H192V64H216V88H192V184H168V208H144V184H112V208H88V184H64V88H40V64H64Z"
+    />
+    <path
+      fill="#d27a58"
+      d="M72 48H184V72H208V80H184V176H160V200H152V176H104V200H96V176H72V80H48V72H72Z"
+    />
+
+    <path
+      fill="#020617"
+      d="M96 96H104L128 104V112L104 120H96V112L112 108L96 104Z"
+    />
+    <path
+      fill="#020617"
+      d="M160 96H152L128 104V112L152 120H160V112L144 108L160 104Z"
+    />
+  </g>
+
+  <circle cx="192" cy="40" r="9" fill="#22d3ee" />
+  <circle cx="192" cy="40" r="4" fill="#e2e8f0" />
+  <rect x="76" y="222" width="104" height="8" rx="4" fill="url(#glow)" opacity="0.9" />
+</svg>

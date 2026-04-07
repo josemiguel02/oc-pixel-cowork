@@ -1,0 +1,22 @@
+{
+  "name": "oc-pixel-cowork",
+  "private": true,
+  "version": "0.1.0",
+  "description": "OpenCode Pixel Cowork - realtime pixel office for OpenCode agents",
+  "type": "module",
+  "engines": {
+    "node": "22.22.0"
+  },
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "node --input-type=module -e \"import { spawn } from 'node:child_process'; const opts = { stdio: 'inherit', shell: true }; const procs = [spawn('npm', ['run', 'dev:server'], opts), spawn('npm', ['run', 'dev:client'], opts)]; const stop = () => procs.forEach((proc) => proc.kill('SIGINT')); process.on('SIGINT', stop); process.on('SIGTERM', stop); Promise.all(procs.map((proc) => new Promise((resolve) => proc.on('exit', resolve)))).then(() => process.exit(0));\"",
+    "dev:client": "npm --workspace client run dev",
+    "dev:server": "npm --workspace server run dev",
+    "build": "npm run build:server && npm run build:client",
+    "build:client": "npm --workspace client run build",
+    "build:server": "npm --workspace server run build"
+  }
+}
