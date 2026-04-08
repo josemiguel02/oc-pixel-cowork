@@ -17,6 +17,15 @@
     "dev:server": "npm --workspace server run dev",
     "build": "npm run build:server && npm run build:client",
     "build:client": "npm --workspace client run build",
-    "build:server": "npm --workspace server run build"
+    "build:server": "npm --workspace server run build",
+    "tauri": "tauri",
+    "tauri:prepare": "npm run build && npm run tauri:prepare-backend && npm run tauri:prepare-sidecar",
+    "tauri:prepare-backend": "node ./scripts/prepare-tauri-backend.mjs",
+    "tauri:prepare-sidecar": "node ./scripts/prepare-tauri-sidecar.mjs",
+    "tauri:dev": "npm run tauri dev",
+    "tauri:build": "npm run tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.10.1"
   }
 }

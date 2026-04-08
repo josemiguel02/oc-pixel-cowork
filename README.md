@@ -10,6 +10,7 @@ Realtime pixel-office monitor for OpenCode agents.
 ![React 19](https://img.shields.io/badge/React-19-149eca?style=flat-square)
 ![Fastify 4](https://img.shields.io/badge/Fastify-4-000000?style=flat-square)
 ![PixiJS 8](https://img.shields.io/badge/PixiJS-8-ff2d55?style=flat-square)
+![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB?style=flat-square)
 
 [Quick Start](#quick-start) • [Configuration](#configuration) • [Architecture](#architecture) • [Scripts](#scripts)
 
@@ -51,6 +52,11 @@ OpenCode SQLite DB (+ WAL)
 - Node.js `22.22.0` (pinned via `.node-version` / `.nvmrc`)
 - OpenCode installed and running on the same machine
 - npm (repo uses workspaces)
+- Rust toolchain (`rustup`) for Tauri builds
+- Platform prerequisites for Tauri:
+- macOS: Xcode Command Line Tools
+- Windows: Microsoft C++ Build Tools + WebView2
+- Linux: `libwebkit2gtk-4.1-dev`, `libxdo-dev`, `libssl-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`
 
 ## Quick Start
 
@@ -70,12 +76,20 @@ Then open:
 > [!TIP]
 > Keep OpenCode active while running the app so the backend can read fresh WAL updates.
 
+Desktop dev with Tauri:
+
+```bash
+npm run tauri:dev
+```
+
 ## Configuration
 
 ### Server (`.env`)
 
 | Variable | Default | Description |
 | --- | --- | --- |
+| `BACKEND_PORT` | `3333` | Preferred backend port (takes precedence over `PORT`) |
+| `BACKEND_HOST` | `127.0.0.1` | Preferred backend host (takes precedence over `HOST`) |
 | `PORT` | `3333` | HTTP/WebSocket server port |
 | `HOST` | `127.0.0.1` | HTTP/WebSocket bind host |
 | `OPENCODE_DB_PATH` | auto-detected | OpenCode SQLite DB path override |
@@ -95,7 +109,7 @@ DB auto-detection checks:
 | --- | --- | --- |
 | `VITE_WS_URL` | inferred from location | Explicit WebSocket endpoint override |
 
-When running Vite locally (`:5173`/`:4173`), the client defaults to `ws://127.0.0.1:3333/ws`.
+When running Vite locally (`:5173`/`:4173`) or inside Tauri, the client defaults to `ws://127.0.0.1:3333/ws`.
 
 ## Scripts
 
@@ -109,11 +123,42 @@ When running Vite locally (`:5173`/`:4173`), the client defaults to `ws://127.0.
 | `npm run build` | Build server and client |
 | `npm run build:server` | Build backend (`tsc`) |
 | `npm run build:client` | Build frontend (`tsc` + Vite) |
+| `npm run tauri:prepare` | Build app + prepare backend runtime and Node sidecar |
+| `npm run tauri:dev` | Run Tauri desktop app in dev mode |
+| `npm run tauri:build` | Build Tauri installers/bundles for current platform |
 
 ### Workspace
 
 - `client`: `npm --workspace client run dev|build|preview`
 - `server`: `npm --workspace server run dev|build|start`
+
+## Desktop Packaging (Tauri v2)
+
+Runtime strategy:
+
+- `server` remains Node/Fastify for now.
+- During `tauri:prepare`, the backend build output and `server/node_modules` are copied into `src-tauri/backend`.
+- A platform-specific Node runtime is copied into `src-tauri/binaries/backend-node-<target-triple>`.
+- In release mode, Tauri starts that sidecar, waits for `GET /healthz`, emits `backend-ready`, and then the UI connects.
+
+Bundle targets configured in `src-tauri/tauri.conf.json`:
+
+- macOS: `app`, `dmg`
+- Windows: `msi`, `nsis`
+- Linux: `deb`, `rpm`, `appimage`
+
+Local desktop build:
+
+```bash
+npm run tauri:build
+```
+
+GitHub Actions release matrix:
+
+- Workflow: `.github/workflows/tauri-release.yml`
+- Native runners: `macos-latest`, `windows-latest`, `ubuntu-22.04`
+- Trigger: tag push `v*` or manual dispatch
+- Artifacts: uploaded from `src-tauri/target/release/bundle`
 
 ## API and WebSocket
 
@@ -150,6 +195,8 @@ Client message types:
 │   ├── src/state           # canonical agent/task state manager
 │   ├── src/watcher         # OpenCode SQLite/WAL watcher + parser
 │   └── src/ws              # websocket handler + broadcaster
+├── src-tauri/              # Tauri desktop host + bundling
+├── scripts/                # Tauri runtime preparation scripts
 ├── .env.example
 └── package.json            # workspace scripts
 ```

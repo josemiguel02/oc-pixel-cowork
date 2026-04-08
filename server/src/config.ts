@@ -9,8 +9,11 @@ function parseNumber(value: string | undefined, fallback: number): number {
 
 export const config = {
   appName: 'OpenCode Pixel Cowork',
-  port: parseNumber(process.env.PORT ?? process.env.OPEN_CODE_PIXEL_COWORK_PORT, 3333),
-  host: process.env.HOST ?? process.env.OPEN_CODE_PIXEL_COWORK_HOST ?? '127.0.0.1',
+  port: parseNumber(
+    process.env.BACKEND_PORT ?? process.env.PORT ?? process.env.OPEN_CODE_PIXEL_COWORK_PORT,
+    3333,
+  ),
+  host: process.env.BACKEND_HOST ?? process.env.HOST ?? process.env.OPEN_CODE_PIXEL_COWORK_HOST ?? '127.0.0.1',
   opencodeDbPath: process.env.OPENCODE_DB_PATH ?? join(homedir(), '.local', 'share', 'opencode', 'opencode.db'),
   activeThresholdMs: parseNumber(process.env.OPENCODE_ACTIVE_THRESHOLD_MS, 10 * 60 * 1000),
   opencodeWalPollIntervalMs: parseNumber(process.env.OPENCODE_WAL_POLL_INTERVAL_MS, 500),

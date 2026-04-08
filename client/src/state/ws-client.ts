@@ -7,13 +7,19 @@ type StoreHook = typeof useAgentStore;
 const DEFAULT_RECONNECT_MS = 1000;
 const MAX_RECONNECT_MS = 10000;
 
+function isTauriRuntime(): boolean {
+  return typeof (window as Window & { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ !== 'undefined';
+}
+
 function resolveWsUrl(): string {
   const explicit = import.meta.env.VITE_WS_URL as string | undefined;
   if (explicit && explicit.length > 0) return explicit;
+  if (isTauriRuntime()) return 'ws://127.0.0.1:3333/ws';
   if (window.location.port === '5173' || window.location.port === '4173') {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     return `${protocol}//127.0.0.1:3333/ws`;
   }
+  if (!window.location.host) return 'ws://127.0.0.1:3333/ws';
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   return `${protocol}//${window.location.host}/ws`;
 }

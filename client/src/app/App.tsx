@@ -22,6 +22,8 @@ import signalSvg from 'heroicons/24/outline/signal.svg?raw';
 import { matchesPrimaryShortcut } from '../utils/shortcuts';
 
 type SidebarTab = 'monitor' | 'activity' | 'sessions' | 'leaderboard' | 'tasks' | 'settings';
+type BackendMode = 'sidecar' | 'external' | 'unknown';
+type ConnectionStatus = 'disconnected' | 'connecting' | 'connected';
 
 const TAB_SHORTCUTS: Array<{ key: string; tab: SidebarTab }> = [
   { key: 'm', tab: 'monitor' },
@@ -50,26 +52,35 @@ const SECTION_ICONS: Record<SidebarTab, string> = {
   settings: settingsSvg,
 };
 
-function connectionLabel(status: 'disconnected' | 'connecting' | 'connected'): string {
+function connectionLabel(status: ConnectionStatus, backendReady: boolean): string {
+  if (!backendReady) return 'Booting';
   if (status === 'connected') return 'Live';
   if (status === 'connecting') return 'Syncing';
   return 'Offline';
 }
 
-function connectionChipClass(status: 'disconnected' | 'connecting' | 'connected'): string {
+function connectionChipClass(status: ConnectionStatus, backendReady: boolean): string {
+  if (!backendReady) return 'border-cyan-400/35 bg-cyan-400/12 text-cyan-100';
   if (status === 'connected') return 'border-emerald-400/35 bg-emerald-400/12 text-emerald-100';
   if (status === 'connecting') return 'border-amber-400/35 bg-amber-400/12 text-amber-100';
   return 'border-rose-400/35 bg-rose-400/12 text-rose-100';
 }
 
-function connectionDotClass(status: 'disconnected' | 'connecting' | 'connected'): string {
+function connectionDotClass(status: ConnectionStatus, backendReady: boolean): string {
+  if (!backendReady) return 'bg-cyan-400';
   if (status === 'connected') return 'bg-emerald-400';
   if (status === 'connecting') return 'bg-amber-400';
   return 'bg-rose-400';
 }
 
+function isTauriRuntime(): boolean {
+  return typeof (window as Window & { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ !== 'undefined';
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<SidebarTab>('monitor');
+  const [backendReady, setBackendReady] = useState<boolean>(() => !isTauriRuntime());
+  const [backendMode, setBackendMode] = useState<BackendMode>(() => (isTauriRuntime() ? 'unknown' : 'external'));
   const headerRef = useRef<HTMLElement | null>(null);
   const sidebarCollapsed = useLayoutStore((state) => state.sidebarCollapsed);
   const headerHeight = useLayoutStore((state) => state.headerHeight);
@@ -102,10 +113,51 @@ export default function App() {
   }, [agents, feedEntries]);
 
   useEffect(() => {
+    if (!isTauriRuntime()) return;
+
+    let disposed = false;
+    let unlisten: (() => void) | null = null;
+    const fallbackReadyTimer = window.setTimeout(() => {
+      setBackendReady(true);
+    }, 20_000);
+
+    void import('@tauri-apps/api/event')
+      .then(({ listen }) =>
+        listen<{ host?: string; port?: number; mode?: string }>('backend-ready', (event) => {
+          if (disposed) return;
+          const mode = event.payload.mode === 'sidecar' || event.payload.mode === 'external' ? event.payload.mode : 'unknown';
+          setBackendMode(mode);
+          setBackendReady(true);
+          window.clearTimeout(fallbackReadyTimer);
+        }),
+      )
+      .then((listener) => {
+        if (disposed) {
+          listener();
+          return;
+        }
+        unlisten = listener;
+      })
+      .catch(() => {
+        if (disposed) return;
+        setBackendReady(true);
+      });
+
+    return () => {
+      disposed = true;
+      window.clearTimeout(fallbackReadyTimer);
+      if (unlisten) {
+        unlisten();
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!backendReady) return;
     useAgentStore.getState().recomputeLeaderboard();
     client.connect();
     return () => client.disconnect();
-  }, [client]);
+  }, [backendReady, client]);
 
   useEffect(() => {
     window.localStorage.setItem('oc-pixel-sidebar-collapsed', sidebarCollapsed ? 'true' : 'false');
@@ -209,16 +261,16 @@ export default function App() {
 
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
           <span
-            className={`interactive-press inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] md:text-[11px] ${connectionChipClass(connectionStatus)}`}
-            title={`WebSocket ${connectionLabel(connectionStatus)}`}
+            className={`interactive-press inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] md:text-[11px] ${connectionChipClass(connectionStatus, backendReady)}`}
+            title={backendReady ? `Backend ${backendMode} · WebSocket ${connectionLabel(connectionStatus, backendReady)}` : 'Starting embedded backend'}
           >
             <span
-              className={`h-2 w-2 rounded-full ${connectionDotClass(connectionStatus)} ${
-                connectionStatus === 'connected' ? 'live-dot' : ''
+              className={`h-2 w-2 rounded-full ${connectionDotClass(connectionStatus, backendReady)} ${
+                connectionStatus === 'connected' && backendReady ? 'live-dot' : ''
               }`}
             />
             <HeroIcon svg={signalSvg} className="h-3 w-3" />
-            {connectionLabel(connectionStatus)}
+            {connectionLabel(connectionStatus, backendReady)}
           </span>
 
           <span className="interactive-press glass-chip flex items-center gap-1.5 border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-[10px] text-emerald-100 md:text-[11px]">
